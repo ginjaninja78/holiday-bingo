@@ -2,14 +2,16 @@ package cardgen
 
 import (
 	"fmt"
-	"math/rand"
-	"time"
-	"os"
-	"path/filepath"
-	"github.com/jung-kurt/gofpdf"
+	"holidaybingo/pkg/id"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/jung-kurt/gofpdf"
 )
 
 // Card represents a bingo card with its properties
@@ -28,7 +30,7 @@ type Generator struct {
 func NewGenerator(templatePath string) *Generator {
 	return &Generator{
 		templatePath: templatePath,
-		images:      make([]string, 0),
+		images:       make([]string, 0),
 	}
 }
 
@@ -39,19 +41,18 @@ func (g *Generator) SetImages(images []string) {
 
 // generateID creates a unique card ID in format XX123
 func generateID() string {
-	const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	const numbers = "0123456789"
-
-	rand.Seed(time.Now().UnixNano())
-
-	id := make([]byte, 5)
-	id[0] = letters[rand.Intn(len(letters))]
-	id[1] = letters[rand.Intn(len(letters))]
-	id[2] = numbers[rand.Intn(len(numbers))]
-	id[3] = numbers[rand.Intn(len(numbers))]
-	id[4] = numbers[rand.Intn(len(numbers))]
-
-	return string(id)
+	v, err := id.GenerateCardID()
+	if err != nil {
+		// fallback legacy random if crypto fails
+		const letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+		rand.Seed(time.Now().UnixNano())
+		b := make([]byte, 5)
+		for i := 0; i < 5; i++ {
+			b[i] = letters[rand.Intn(len(letters))]
+		}
+		return string(b)
+	}
+	return v
 }
 
 // GenerateCards generates the specified number of unique bingo cards
@@ -103,8 +104,8 @@ func (g *Generator) SaveToPDF(cards []Card, outputDir string) error {
 
 		// Set up card layout
 		const (
-			margin     = 10.0  // mm
-			cellSize   = 35.0  // mm
+			margin     = 10.0 // mm
+			cellSize   = 35.0 // mm
 			gridSize   = 5
 			imageSize  = 30.0  // mm
 			pageWidth  = 210.0 // A4 width in mm
@@ -136,7 +137,7 @@ func (g *Generator) SaveToPDF(cards []Card, outputDir string) error {
 				if index == 12 { // Center FREE space
 					pdf.SetFont("Arial", "B", 16)
 					pdf.Text(x+(cellSize-pdf.GetStringWidth("FREE"))/2, y+cellSize/2, "FREE")
-					
+
 					// Add checkbox
 					pdf.SetFont("ZapfDingbats", "", 12)
 					pdf.Text(x+2, y+5, "☐")
@@ -146,24 +147,24 @@ func (g *Generator) SaveToPDF(cards []Card, outputDir string) error {
 					if imgFile, err := os.Open(imgPath); err == nil {
 						if img, _, err := image.DecodeConfig(imgFile); err == nil {
 							imgFile.Close()
-							
+
 							// Calculate scaling to fit in cell while maintaining aspect ratio
 							scale := imageSize / float64(img.Width)
 							if float64(img.Height)*scale > imageSize {
 								scale = imageSize / float64(img.Height)
 							}
-							
+
 							imgWidth := float64(img.Width) * scale
 							imgHeight := float64(img.Height) * scale
-							
+
 							// Center image in cell
 							imgX := x + (cellSize-imgWidth)/2
 							imgY := y + (cellSize-imgHeight)/2
-							
+
 							pdf.Image(imgPath, imgX, imgY, imgWidth, imgHeight, false, "", 0, "")
 						}
 					}
-					
+
 					// Add checkbox
 					pdf.SetFont("ZapfDingbats", "", 12)
 					pdf.Text(x+2, y+5, "☐")

@@ -11,6 +11,10 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+	"fyne.io/fyne/v2/dialog"
+	"net/http"
+	"encoding/json"
+	"holidaybingo/pkg/logging"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
@@ -90,10 +94,24 @@ func main() {
 			return
 		}
 		
-		// Pause the game for Bingo verification
-		gameActive = false
-		nextButton.SetText("Continue")
-		bingoButton.SetText("End Game")
+		widget.NewButton("Config", func() {
+			// Fetch server config if available
+			go func() {
+				resp, err := http.Get("http://localhost:8080/config")
+				if err != nil {
+					logging.Error("ui", "config-fetch-failed", map[string]interface{}{"error": err.Error()})
+					fyne.CurrentApp().SendNotification(&fyne.Notification{Title: "Config", Content: "Server config not reachable"})
+					return
+				}
+				defer resp.Body.Close()
+				var data map[string]interface{}
+				json.NewDecoder(resp.Body).Decode(&data)
+				logging.Info("ui", "config-fetched", data)
+				fyne.CurrentApp().Driver().CallOnMainThread(func() {
+					dialog.ShowInformation("Configuration", prettyConfig(data), myWindow)
+				})
+			}()
+		}),
 		log.Println("Bingo clicked")
 	})
 
@@ -323,4 +341,14 @@ func displayNextImage() {
 	currentIndex++
 	mainView.Refresh()
 	log.Printf("Displayed image %d", currentIndex)
+}
+
+// prettyConfig formats a flat map[string]interface{} into multiline string for dialog display.
+func prettyConfig(m map[string]interface{}) string {
+	if m == nil { return "(no config)" }
+	var b bytes.Buffer
+	for k, v := range m {
+		fmt.Fprintf(&b, "%s: %v\n", k, v)
+	}
+	return b.String()
 }
