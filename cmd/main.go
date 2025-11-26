@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"image/png"
@@ -11,10 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"time"
-	"fyne.io/fyne/v2/dialog"
-	"net/http"
-	"encoding/json"
-	"holidaybingo/pkg/logging"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
@@ -68,11 +65,11 @@ func main() {
 			// Resume the game
 			gameActive = true
 			nextButton.SetText("Next")
-			bingoButton.SetText("Bingo!")  // Reset Bingo button text too
+			bingoButton.SetText("Bingo!") // Reset Bingo button text too
 			log.Println("Game continued")
 			return
 		}
-		
+
 		if !gameActive {
 			return
 		}
@@ -93,26 +90,9 @@ func main() {
 			mainView.Refresh()
 			return
 		}
-		
-		widget.NewButton("Config", func() {
-			// Fetch server config if available
-			go func() {
-				resp, err := http.Get("http://localhost:8080/config")
-				if err != nil {
-					logging.Error("ui", "config-fetch-failed", map[string]interface{}{"error": err.Error()})
-					fyne.CurrentApp().SendNotification(&fyne.Notification{Title: "Config", Content: "Server config not reachable"})
-					return
-				}
-				defer resp.Body.Close()
-				var data map[string]interface{}
-				json.NewDecoder(resp.Body).Decode(&data)
-				logging.Info("ui", "config-fetched", data)
-				fyne.CurrentApp().Driver().CallOnMainThread(func() {
-					dialog.ShowInformation("Configuration", prettyConfig(data), myWindow)
-				})
-			}()
-		}),
+
 		log.Println("Bingo clicked")
+		// TODO: Implement bingo verification logic
 	})
 
 	// Left Sidebar
@@ -123,24 +103,24 @@ func main() {
 			mainLabel.SetText("Let's Play!")
 		}),
 		widget.NewButton("Generate Cards", func() {
-			// TODO: Implement Generate Cards functionality
-			log.Println("Generate Cards clicked")
+			// Placeholder: Generate PDF bingo cards
+			log.Println("Generate Cards clicked - Feature not yet implemented")
 		}),
 		widget.NewButton("Verify Bingo", func() {
-			// TODO: Implement Verify Bingo functionality
-			log.Println("Verify Bingo clicked")
+			// Placeholder: Verify bingo pattern
+			log.Println("Verify Bingo clicked - Feature not yet implemented")
 		}),
 		widget.NewButton("Scoreboard", func() {
-			// TODO: Implement Scoreboard functionality
-			log.Println("Scoreboard clicked")
+			// Placeholder: Show game scoreboard
+			log.Println("Scoreboard clicked - Feature not yet implemented")
 		}),
 		widget.NewButton("Next Round", func() {
-			// TODO: Implement Next Round functionality
-			log.Println("Next Round clicked")
+			// Placeholder: Start next round
+			log.Println("Next Round clicked - Feature not yet implemented")
 		}),
 		widget.NewButton("Config", func() {
-			// TODO: Implement Config functionality
-			log.Println("Config clicked")
+			// Placeholder: Show configuration dialog
+			log.Println("Config clicked - Feature not yet implemented")
 		}),
 		widget.NewButton("Exit", func() {
 			myApp.Quit()
@@ -227,7 +207,7 @@ func startNewGame() {
 			// Only include image files
 			if ext := filepath.Ext(entry.Name()); ext == ".png" || ext == ".jpg" || ext == ".jpeg" {
 				imgPath := filepath.Join(imgDir, entry.Name())
-				
+
 				// Optimize and load the image
 				imgData, err := optimizeImage(imgPath)
 				if err != nil {
@@ -253,7 +233,7 @@ func startNewGame() {
 		j := rand.Intn(i + 1)
 		images[i], images[j] = images[j], images[i]
 	}
-	
+
 	gameActive = true
 	currentIndex = 0
 	displayNextImage()
@@ -345,7 +325,9 @@ func displayNextImage() {
 
 // prettyConfig formats a flat map[string]interface{} into multiline string for dialog display.
 func prettyConfig(m map[string]interface{}) string {
-	if m == nil { return "(no config)" }
+	if m == nil {
+		return "(no config)"
+	}
 	var b bytes.Buffer
 	for k, v := range m {
 		fmt.Fprintf(&b, "%s: %v\n", k, v)

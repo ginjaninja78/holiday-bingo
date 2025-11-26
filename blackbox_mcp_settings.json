@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "github.com/chroma-core/chroma": {
+      "command": "python",
+      "args": [
+        "chroma_mcp_server.py"
+      ],
+      "env": {
+        "CHROMA_DB_PATH": "./chroma_data"
+      },
+      "disabled": false,
+      "alwaysAllow": []
+    }
+  }
+}

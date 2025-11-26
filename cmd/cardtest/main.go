@@ -2,15 +2,15 @@ package main
 
 import (
 	"fmt"
+	"holidaybingo/pkg/cardgen"
 	"log"
 	"os"
 	"path/filepath"
-	"holidaybingo/pkg/cardgen"
 )
 
 func main() {
 	// Initialize card generator with template
-	templatePath := filepath.Join("pkg", "cardgen", "templates", "card_template.html.html")
+	templatePath := filepath.Join("pkg", "cardgen", "templates", "card_template.html")
 	generator := cardgen.NewGenerator(templatePath)
 
 	// Get list of actual images from img directory

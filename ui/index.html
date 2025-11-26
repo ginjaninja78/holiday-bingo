@@ -24,17 +24,52 @@
     </div>
     <div id="main-view">
         <!-- Main view with buttons -->
-        <button onclick="nextBall()">Next</button>
+        <div id="current-image-container" style="margin-bottom: 20px;">
+            <img id="current-image" src="" alt="Current Image" style="max-width: 500px; display: none;">
+            <p id="image-name"></p>
+        </div>
+        <button onclick="nextBall()">Next Image</button>
         <button onclick="bingo()">BINGO!</button>
     </div>
     <script>
-        function nextBall() {
-            // Logic for drawing the next ball
-            alert('Next ball drawn!');
+        // Start game on load
+        window.onload = async function() {
+            try {
+                await fetch('/game/start', { method: 'POST' });
+                console.log('Game started');
+            } catch (e) {
+                console.error('Failed to start game', e);
+            }
+        };
+
+        async function nextBall() {
+            try {
+                const response = await fetch('/game/next');
+                if (!response.ok) {
+                    const err = await response.json();
+                    alert(err.error || 'Failed to get next image');
+                    return;
+                }
+                const data = await response.json();
+                const img = document.getElementById('current-image');
+                const name = document.getElementById('image-name');
+                
+                // The path returned is absolute or relative to server root? 
+                // assets.Image.Path is likely "img/foo.jpg".
+                // Since we serve static files from ui/, we need to serve img/ as well or map it.
+                // Wait, we only serve ui/ at /. We need to serve img/ at /img/.
+                
+                img.src = '/img/' + data.name; 
+                img.style.display = 'block';
+                name.textContent = data.name;
+            } catch (e) {
+                console.error(e);
+                alert('Error fetching image');
+            }
         }
         function bingo() {
             // Logic for verifying bingo
-            alert('Bingo verification!');
+            alert('Bingo verification not implemented yet!');
         }
     </script>
 </body>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Holiday Bingo</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; }
+        #drawer { width: 250px; background: #f4f4f4; height: 100vh; position: fixed; left: -250px; transition: left 0.3s; }
+        #drawer.open { left: 0; }
+        #top-shelf { background: #ddd; padding: 10px; text-align: center; }
+        #main-view { margin-left: 250px; padding: 20px; }
+        button { padding: 10px 20px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <div id="drawer">
+        <!-- Collapsible drawer content -->
+        <h2>Options</h2>
+    </div>
+    <div id="top-shelf">
+        <!-- Top shelf for previously drawn balls -->
+        <h1>Drawn Balls</h1>
+    </div>
+    <div id="main-view">
+        <!-- Main view with buttons -->
+        <div id="current-image-container" style="margin-bottom: 20px;">
+            <img id="current-image" src="" alt="Current Image" style="max-width: 500px; display: none;">
+            <p id="image-name"></p>
+        </div>
+        <button onclick="nextBall()">Next Image</button>
+        <button onclick="bingo()">BINGO!</button>
+    </div>
+    <script>
+        // Start game on load
+        window.onload = async function() {
+            try {
+                await fetch('/game/start', { method: 'POST' });
+                console.log('Game started');
+            } catch (e) {
+                console.error('Failed to start game', e);
+            }
+        };
+
+        async function nextBall() {
+            try {
+                const response = await fetch('/game/next');
+                if (!response.ok) {
+                    const err = await response.json();
+                    alert(err.error || 'Failed to get next image');
+                    return;
+                }
+                const data = await response.json();
+                const img = document.getElementById('current-image');
+                const name = document.getElementById('image-name');
+                
+                // The path returned is absolute or relative to server root? 
+                // assets.Image.Path is likely "img/foo.jpg".
+                // Since we serve static files from ui/, we need to serve img/ as well or map it.
+                // Wait, we only serve ui/ at /. We need to serve img/ at /img/.
+                
+                img.src = '/img/' + data.name; 
+                img.style.display = 'block';
+                name.textContent = data.name;
+            } catch (e) {
+                console.error(e);
+                alert('Error fetching image');
+            }
+        }
+        function bingo() {
+            // Logic for verifying bingo
+            alert('Bingo verification not implemented yet!');
+        }
+    </script>
+</body>
+</html>
